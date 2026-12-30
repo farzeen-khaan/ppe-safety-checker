@@ -1,10 +1,11 @@
-"""Tests for the FastAPI app (F6) with TestClient. The model, the language model and Discord are fakes.
+"""Tests for the FastAPI app with TestClient. The model, the language model and Discord are fakes.
 
 Most tests replace the pipeline and storage calls the endpoints make; test_full_flow_on_the_test_branch
 runs the real ONNX model and the real log (Neon test branch), with the language model and Discord faked.
 """
 
 import hashlib
+import re
 from pathlib import Path
 
 import cv2
@@ -80,8 +81,20 @@ def analyzed(monkeypatch):
 def test_page(client):
     r = client.get("/")
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
-    for text in ("PPE Safety Checker", "/api/analyze", "Summaries are automated", "first request", "10 photos per hour"):
+    for text in ("PPE Safety Checker", "Choose a JPG, PNG or WEBP photo", "Summaries are", "first request", "10 photos per hour"):
         assert text.lower() in r.text.lower(), text
+
+
+def test_page_assets_load(client):
+    """Every script and stylesheet the exported page asks for is in web/ and served."""
+    assets = set(re.findall(r'(?:src|href)="(/_next/[^"?]+)', client.get("/").text))
+    assert {Path(a).suffix for a in assets} >= {".js", ".css"}
+    for asset in assets:
+        assert client.get(asset).status_code == 200, asset
+        assert "immutable" in client.get(asset).headers["cache-control"]
+    missing = client.get("/_next/missing.js")
+    assert missing.status_code == 404 and "cache-control" not in missing.headers
+    assert client.get("/icon.svg").headers["content-type"].startswith("image/svg+xml")
 
 
 def test_docs_and_schema(client):

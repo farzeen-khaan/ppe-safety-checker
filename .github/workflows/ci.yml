@@ -1,6 +1,6 @@
-# CI: the offline test suite on every push and pull request. No secrets are needed or used.
+# CI: the frontend checks and the offline test suite on every push and pull request. No secrets are needed or used.
 #
-# Installs what the deployed app installs (requirements.txt: no torch, Ultralytics or Gradio)
+# Installs what the deployed app installs (requirements.txt: no torch or Ultralytics)
 # plus pytest and httpx, so CI also proves the app's dependencies are complete. Tests that need
 # the Neon test branch (DATABASE_URL_TEST), PyTorch and the dataset (the ONNX parity check), or a
 # real API (marker "live") skip themselves, each with its reason in the log.
@@ -19,6 +19,27 @@ concurrency:
   cancel-in-progress: true  # a newer push makes the older run pointless
 
 jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+      - run: npm run check-export  # web/ was rebuilt after the last frontend change
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build  # includes the type check
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -32,7 +53,9 @@ jobs:
           cache-dependency-path: requirements.txt
 
       - name: Install the app's dependencies and the test tools
-        run: pip install -r requirements.txt pytest==9.2.0 httpx==0.28.1
+        run: pip install -r requirements.txt pytest==9.2.0 httpx==0.28.1 ruff==0.16.9
+
+      - run: ruff check .
 
       - name: Run the offline test suite
         run: python -m pytest -q -m "not live" -rs

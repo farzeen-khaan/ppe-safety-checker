@@ -1,4 +1,6 @@
-"""F6 — The web app: FastAPI and one HTML page. Vercel's entry point (`app` in app.py) and the local server.
+"""The web app: the FastAPI API, plus the Next.js page (source in frontend/, static export in web/).
+
+`app` is Vercel's entry point.
 
 Run locally:
     uvicorn app:app --reload          # then open http://127.0.0.1:8000 (API docs at /docs)
@@ -19,7 +21,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from src import storage
@@ -35,7 +38,7 @@ ANALYZE_LIMIT, SUMMARY_LIMIT = 10, 30  # per client per hour: a public demo, the
 RATE_WINDOW = timedelta(hours=1)
 RETRY_AFTER_DB_S = 5  # a Neon branch waking up usually answers within seconds
 MIN_SALT_CHARS = 32  # RATE_LIMIT_SALT: e.g. python -c "import secrets; print(secrets.token_hex(32))"
-PAGE = Path(__file__).resolve().parent / "web" / "index.html"
+WEB = Path(__file__).resolve().parent / "web"  # built by `npm run build` in frontend/
 
 app = FastAPI(
     title="PPE Safety Checker API",
@@ -204,7 +207,26 @@ def safe_name(filename: str | None) -> str:
 
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)
 def page() -> str:
-    return PAGE.read_text(encoding="utf-8")
+    return (WEB / "index.html").read_text(encoding="utf-8")
+
+
+@app.get("/icon.svg", include_in_schema=False)
+def icon() -> FileResponse:
+    return FileResponse(WEB / "icon.svg", media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
+
+
+class PageAssets(StaticFiles):
+    """The page's scripts and styles. Their names change with their content, so browsers and Vercel's
+    CDN may keep them for good; the function then serves each file once per deployment."""
+
+    async def get_response(self, path: str, scope) -> Response:
+        response = await super().get_response(path, scope)
+        if response.status_code == 200:
+            response.headers["Cache-Control"] = "public, max-age=31536000, s-maxage=31536000, immutable"
+        return response
+
+
+app.mount("/_next", PageAssets(directory=WEB / "_next"), name="page-assets")
 
 
 @app.post("/api/analyze", response_model=AnalyzeResponse, status_code=201,

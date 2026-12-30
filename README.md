@@ -93,12 +93,21 @@ At the deployed confidence threshold of 0.25: **94%** accuracy at 64% coverage, 
 | --- | --- |
 | Model | Ultralytics YOLO26n, fine-tuned on Colab (T4); served as ONNX with ONNX Runtime (CPU) |
 | Rules and drawing | Python; OpenCV (headless) for decoding, letterboxing and drawing |
-| API and page | FastAPI + one plain HTML/CSS/JS page (no framework) |
+| API | FastAPI |
+| Frontend | Next.js (App Router) + React + TypeScript, exported as static files and served by FastAPI |
 | Hosting | Vercel Hobby, Python 3.12, region `sin1` (Singapore) |
 | Incident log | Postgres on Neon (free plan; `main`, `dev` and `test` branches), psycopg 3, short-lived connections |
 | Summaries | Gemini Flash-Lite through one provider-neutral module (`src/llm.py`), with a template fallback |
 | Alerts and digest | Discord webhooks; GitHub Actions cron |
-| Tests | pytest (about 280 tests), GitHub Actions CI on every push and pull request |
+| Tests | pytest (about 280 tests) for the API; Vitest and React Testing Library for the frontend; Ruff and ESLint; GitHub Actions CI on every push and pull request |
+
+## Frontend
+
+The page is a Next.js app in [`frontend/`](frontend):
+
+- **Server and client components:** the header, notice and footer are rendered to HTML at build time. Only `SafetyChecker` and its children run in the browser.
+- **State:** `useAnalysis` (a reducer) shows the verdicts as soon as the first call returns, and the summary when the second does; if only the summary fails, the verdicts stay. `useHistory` loads the shared log.
+- **Same origin:** `npm run build` writes a static export to `web/`, which FastAPI serves beside the API: one deployment, no CORS. CI fails if `web/` is older than its source.
 
 ## API
 
@@ -124,6 +133,16 @@ python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\a
 pip install -r requirements-dev.txt                    # the app + training/export/test tools
 cp .env.example .env                                    # then fill in DATABASE_URL, RATE_LIMIT_SALT, ...
 uvicorn app:app --reload                                # http://127.0.0.1:8000
+```
+
+To work on the page, keep `uvicorn` running and, with Node.js 20.19 or later, in a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev          # http://localhost:3000, with /api passed to FastAPI
+npm test
+npm run build        # writes web/: commit it with your change
 ```
 
 - **`RATE_LIMIT_SALT`:** any secret of at least 32 characters, for example `python -c "import secrets; print(secrets.token_hex(32))"`.
