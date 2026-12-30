@@ -3,16 +3,15 @@
 Usage:
     python -m tools.parity            # prints per-image numbers and a summary
 
-The check set is the 20 validation images of the Phase 2 hand check. Each ONNX box is
+The check set is 20 validation images whose annotations were also checked by hand. Each ONNX box is
 matched to the PyTorch box of the same class with the highest IoU (greedy, best first).
-tests/test_onnx_parity.py asserts the tolerances on the same numbers.
+tests/test_onnx_detect.py asserts the tolerances on the same numbers.
 """
 
 from dataclasses import dataclass
 from pathlib import Path
 
 import cv2
-import numpy as np
 
 from src import detect as torch_detect
 from src import onnx_detect

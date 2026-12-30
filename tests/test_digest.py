@@ -1,4 +1,4 @@
-"""Tests for F8 digest. Gemini and Discord are always fakes.
+"""Tests for the daily digest. Gemini and Discord are always fakes.
 
 Most tests run offline against FakeLog, an in-memory stand-in for the two storage functions
 the digest uses (get_since, record_digest_run). Its rows are built by storage.analysis_row,
@@ -9,18 +9,18 @@ Tests that take the `db` fixture use the real log on the Neon test branch instea
 import json
 import subprocess
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 import requests
 
 from src import digest, discord_webhook, llm, report, storage
-from src.verdicts import Detection
 from src.report import Report
+from src.verdicts import Detection
 from src.violations import PersonVerdict
 
-UNTIL = datetime(2026, 11, 10, 13, 0, 0, tzinfo=timezone.utc)  # 18:00 PKT, the scheduled time
+UNTIL = datetime(2026, 11, 10, 13, 0, 0, tzinfo=UTC)  # 18:00 PKT, the scheduled time
 UNTIL_ARG = ["--until", "2026-11-10T13:00:00Z"]
 DIGEST_URL = "https://discord.com/api/webhooks/111/DIGEST-secret_token"
 ALERTS_URL = "https://discord.com/api/webhooks/222/ALERTS-secret_token"
@@ -63,7 +63,7 @@ class FakeLog:
 
     def last_successful_digest_end(self):
         ends = [r["window_end"] for r in self.runs if r["status"] == "sent"]
-        return datetime.strptime(max(ends), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) if ends else None
+        return datetime.strptime(max(ends), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC) if ends else None
 
 
 _log: FakeLog | None = None  # None: the test uses the real log (db fixture)
@@ -625,11 +625,11 @@ def test_running_the_digest_never_imports_the_detection_stack(sealed_env):
 # --- The window comes from the last successful run, not the clock ---
 # NOW is a late run: the 13:17 UTC schedule started at 00:41 UTC the next day (as run #15 did).
 
-NOW = datetime(2026, 11, 24, 0, 41, 6, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 24, 0, 41, 6, tzinfo=UTC)
 
 
 def at(text: str) -> datetime:
-    return datetime.fromisoformat(text).replace(tzinfo=timezone.utc)
+    return datetime.fromisoformat(text).replace(tzinfo=UTC)
 
 
 def past_run(window_end: str, status="sent", window_start: str | None = None):

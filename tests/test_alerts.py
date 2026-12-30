@@ -1,11 +1,11 @@
-"""Tests for F7 alerts. The HTTP call is replaced with a fake: nothing reaches Discord.
+"""Tests for the violation alerts. The HTTP call is replaced with a fake: nothing reaches Discord.
 
 The log is an in-memory fake (AlertLog) unless a test takes the `db` fixture, which uses
 the real log on the Neon test branch.
 """
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import cv2
 import numpy as np
@@ -13,12 +13,12 @@ import pytest
 import requests
 
 from src import alerts, discord_webhook, pipeline, storage
-from src.verdicts import Detection
 from src.report import Report
+from src.verdicts import Detection
 from src.violations import PersonVerdict
 
 FAKE_URL = "https://discord.com/api/webhooks/123456789/SECRET-token_abc"
-T0 = datetime(2026, 11, 5, 13, 4, 0, tzinfo=timezone.utc)  # 18:04 PKT
+T0 = datetime(2026, 11, 5, 13, 4, 0, tzinfo=UTC)  # 18:04 PKT
 IMAGE = np.zeros((100, 200, 3), dtype=np.uint8)
 REPORT = Report("High", "Two workers lack PPE.", "Stop work.", source="llm", provider="acme", model="model-x")
 

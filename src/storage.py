@@ -1,17 +1,16 @@
-"""F5 — Incident log: every analysis saved to Postgres (Neon).
+"""Incident log: every analysis saved to Postgres (Neon).
 
 Usage:
     python -m src.storage [--limit 10]      # print the most recent analyses
 
 The connection string comes from DATABASE_URL. Every environment uses Postgres: the Neon
 `main` branch in production, `dev` for the local app, `test` for the automated tests
-(DATABASE_URL_TEST). All SQL in the project lives in this file. Design notes are in
-decisions.md; in short:
+(DATABASE_URL_TEST). All SQL in the project lives in this file. Tables:
 
 - analyses:          one row per photo. Write-once, except the alert status.
                      Holds the counts too, so History and the digest read one table.
 - person_verdicts:   one row per detected person, linked to its analysis.
-- digest_runs:       one row per daily digest run (F8): window, outcome, error.
+- digest_runs:       one row per daily digest run: window, outcome, error.
 - rate_events:       one row per rate-limited request (hashed client, bucket, time).
 - schema_migrations: which numbered schema steps have been applied.
 
@@ -33,7 +32,7 @@ import os
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
 import psycopg
@@ -99,7 +98,7 @@ MIGRATIONS: list[tuple[int, str, list[str]]] = [
                 missing_vest_only_count   INTEGER NOT NULL,
                 missing_both_count        INTEGER NOT NULL,
 
-                -- Report (F4) and its provenance
+                -- Report and its provenance
                 severity           TEXT    NOT NULL,
                 report_summary     TEXT    NOT NULL,
                 report_action      TEXT    NOT NULL,
@@ -107,7 +106,7 @@ MIGRATIONS: list[tuple[int, str, list[str]]] = [
                 report_model       TEXT,               -- which model wrote it
                 report_error       TEXT,               -- why the template was used
 
-                -- Alert (F7): the only part that changes after the insert
+                -- Alert: the only part that changes after the insert
                 alert_status       TEXT    NOT NULL,
                 alert_error        TEXT,
                 alert_updated_at   TIMESTAMPTZ,
@@ -360,14 +359,14 @@ PKT = timezone(timedelta(hours=5), "PKT")
 
 
 def now_utc() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _whole_seconds(moment: datetime) -> datetime:
     """Stored times are kept to the second, as readers see them (see to_db_time)."""
     if moment.tzinfo is None:
         raise ValueError("use timezone-aware datetimes, e.g. datetime.now(timezone.utc)")
-    return moment.astimezone(timezone.utc).replace(microsecond=0)
+    return moment.astimezone(UTC).replace(microsecond=0)
 
 
 def to_db_time(moment: datetime) -> str:
@@ -512,7 +511,7 @@ def ping(dsn: str | None = None) -> None:
 
 
 def update_alert_status(analysis_id: int, status: str, error: str | None = None, dsn: str | None = None) -> None:
-    """Record what happened to the alert for one analysis (F7)."""
+    """Record what happened to the alert for one analysis."""
     with connect(_ensure_db(dsn)) as conn, transaction(conn):
         cursor = conn.execute(
             "UPDATE analyses SET alert_status = %s, alert_error = %s, alert_updated_at = %s WHERE id = %s",
@@ -531,7 +530,7 @@ def record_digest_run(
     error: str | None = None,
     dsn: str | None = None,
 ) -> int:
-    """Record one digest run (F8). The caller removes the webhook URL from `error` first."""
+    """Record one digest run. The caller removes the webhook URL from `error` first."""
     with connect(_ensure_db(dsn)) as conn, transaction(conn):
         return conn.execute(
             "INSERT INTO digest_runs (ran_at, window_start, window_end, analyses_count, status, error)"
@@ -581,7 +580,7 @@ def last_successful_digest_end(dsn: str | None = None) -> datetime | None:
     """Where the next digest starts: the latest window_end of a sent run. Failed and skipped runs don't count."""
     with connect(_ensure_db(dsn)) as conn:
         row = conn.execute("SELECT max(window_end) AS end FROM digest_runs WHERE status = 'sent'").fetchone()
-    return row["end"].astimezone(timezone.utc) if row["end"] else None
+    return row["end"].astimezone(UTC) if row["end"] else None
 
 
 def list_digest_runs(limit: int = 20, dsn: str | None = None) -> list[dict]:

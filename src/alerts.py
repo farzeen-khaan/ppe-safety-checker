@@ -1,4 +1,4 @@
-"""F7 — Violation alerts: post the annotated photo and an embed to a Discord webhook.
+"""Violation alerts: post the annotated photo and an embed to a Discord webhook.
 
 Usage:
     python -m src.alerts --test     # post one test message, to check the webhook works
@@ -25,9 +25,23 @@ from dotenv import load_dotenv
 
 # Shared with the digest; re-exported for existing callers.
 from src.discord_webhook import (  # noqa: F401
-    COLOURS, IMAGE_FILENAME, MAX_CONTENT_CHARS, MAX_ERROR_CHARS, MAX_RETRY_AFTER_S, RETRY_DELAY_S,
-    TIMEOUT_S, describe, embed_problems, escape_markdown, footer_text, post_to_discord, redact,
-    retry_after, send_to_discord, shorten_name, summary_note,
+    COLOURS,
+    IMAGE_FILENAME,
+    MAX_CONTENT_CHARS,
+    MAX_ERROR_CHARS,
+    MAX_RETRY_AFTER_S,
+    RETRY_DELAY_S,
+    TIMEOUT_S,
+    describe,
+    embed_problems,
+    escape_markdown,
+    footer_text,
+    post_to_discord,
+    redact,
+    retry_after,
+    send_to_discord,
+    shorten_name,
+    summary_note,
 )
 from src.report import Report, build_payload, violation_parts, workers
 from src.storage import PKT, now_utc, update_alert_status

@@ -1,4 +1,4 @@
-"""F4 — Incident report: severity by rules, wording by a language model, template as fallback.
+"""Incident report: severity by rules, wording by a language model, template as fallback.
 
 Usage:
     python -m src.report IMAGE [--conf 0.25] [--no-llm]

@@ -1,13 +1,13 @@
-"""Tests for F4: severity rules, the facts sent to the model, the template, and the fallback.
+"""Tests for the incident report: severity rules, the facts sent to the model, the template, and the fallback.
 
 The model is always a fake (llm.generate is replaced); nothing calls the real API.
 """
 
 import pytest
 
-from src import llm, report
-from src.verdicts import Detection
+from src import llm
 from src.report import LLMReport, build_payload, compute_severity, generate_report, template_report
+from src.verdicts import Detection
 from src.violations import PersonVerdict
 
 

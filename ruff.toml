@@ -1,0 +1,9 @@
+target-version = "py312"
+line-length = 120
+
+[lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = [
+  "E501",  # long lines are left to judgement
+  "B008",  # FastAPI declares parameters with calls in argument defaults
+]

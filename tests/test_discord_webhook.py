@@ -4,7 +4,6 @@ import pytest
 
 from src import discord_webhook as dw
 
-
 # --- Shortening photo names: keep the start and the extension ---
 
 @pytest.mark.parametrize(
