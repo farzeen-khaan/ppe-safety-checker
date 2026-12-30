@@ -1,4 +1,4 @@
-"""F3 — Annotated image: each person green (compliant), red (violation) or grey (too far), plus a banner.
+"""Annotated image: each person green (compliant), red (violation) or grey (too far), plus a banner.
 
 Separate from the rules (src/violations.py) so the rules stay pure Python; this module needs OpenCV.
 """
@@ -15,7 +15,7 @@ GREY = (128, 128, 128)
 
 
 def draw_verdicts(image: np.ndarray, verdicts: list[PersonVerdict]) -> np.ndarray:
-    """F3: draw each person green (compliant), red (violation) or grey (too far), plus a summary banner."""
+    """Draw each person green (compliant), red (violation) or grey (too far), plus a summary banner."""
     annotated = image.copy()
     # Scale lines and text with the image, so labels stay readable on large photos.
     scale = max(image.shape[:2]) / 1000

@@ -1,4 +1,4 @@
-"""F2 — Violation rules: pure Python, no OpenCV and no detection imports.
+"""Violation rules: pure Python, no OpenCV and no detection imports.
 
 For each person the model finds, decide whether they wear a helmet and a vest.
 

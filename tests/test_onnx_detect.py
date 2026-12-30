@@ -86,6 +86,7 @@ def test_the_deployed_detector_never_imports_torch(sealed_env):
 
 try:
     from ultralytics import YOLO  # noqa: F401
+
     from tools import parity as parity_tool
     HAVE_TORCH = (ROOT / "data").exists()
 except ImportError:
@@ -100,7 +101,7 @@ def torch_detections(image, rect: bool) -> list[Detection]:
     model = YOLO(str(ROOT / "models" / "best.pt"))
     r = model.predict(image, conf=onnx_detect.DEFAULT_CONF, verbose=False, rect=rect)[0]
     return [Detection(int(c), model.names[int(c)], round(float(s), 3), *[round(v, 1) for v in b])
-            for b, c, s in zip(r.boxes.xyxy.tolist(), r.boxes.cls.tolist(), r.boxes.conf.tolist())]
+            for b, c, s in zip(r.boxes.xyxy.tolist(), r.boxes.cls.tolist(), r.boxes.conf.tolist(), strict=True)]
 
 
 def matched(a: list[Detection], b: list[Detection], classes=None):

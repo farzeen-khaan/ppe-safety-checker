@@ -1,4 +1,4 @@
-"""F1 — Detection with ONNX Runtime on CPU: the deployed detector. Same interface as src/detect.py.
+"""Detection with ONNX Runtime on CPU: the deployed detector. Same interface as src/detect.py.
 
     detections = detect(image_bgr, conf=0.25)   # -> list[Detection], boxes in original pixels
 
@@ -6,10 +6,10 @@ No torch or Ultralytics: preprocessing (letterbox) and postprocessing are numpy 
 The model is loaded once per process (one serverless instance) from models/best.onnx,
 resolved relative to this file, so the same path works locally and on Vercel.
 
-The exported YOLO26 model is end-to-end (metadata end2end=True, output 1x300x6 =
-x1, y1, x2, y2, score, class in letterboxed pixels): like Ultralytics, keep rows with
-score > conf and apply no NMS. nms() handles exports that are not end-to-end.
-Export command and parity results: decisions.md, Phase 8b.
+The exported model returns raw predictions (1, 4 + classes, 8400 anchors), which decode_raw()
+and nms() turn into detections, matching Ultralytics. An end-to-end export (metadata
+end2end=True, rows of x1, y1, x2, y2, score, class) also works and needs no NMS.
+Export: tools/export_onnx.py. Comparison with PyTorch: tools/parity.py.
 """
 
 import ast
@@ -24,7 +24,7 @@ import onnxruntime as ort
 from src.verdicts import Detection
 
 MODEL_PATH = Path(__file__).resolve().parent.parent / "models" / "best.onnx"
-DEFAULT_CONF = 0.25  # as src/detect.py: fewest silent misses and false alarms (decisions.md)
+DEFAULT_CONF = 0.25  # as src/detect.py: fewest silent misses and false alarms
 IOU = 0.7  # Ultralytics' default NMS threshold, for non-end-to-end exports
 MAX_DET = 300
 PAD_VALUE = 114  # Ultralytics' letterbox grey
@@ -125,5 +125,5 @@ def detect(image: np.ndarray, conf: float = DEFAULT_CONF) -> list[Detection]:
             confidence=round(float(s), 3),
             x1=round(float(b[0]), 1), y1=round(float(b[1]), 1), x2=round(float(b[2]), 1), y2=round(float(b[3]), 1),
         )
-        for b, s, c in zip(boxes, rows[:, 4], rows[:, 5])
+        for b, s, c in zip(boxes, rows[:, 4], rows[:, 5], strict=True)
     ]

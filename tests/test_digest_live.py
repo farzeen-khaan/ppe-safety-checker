@@ -1,4 +1,4 @@
-"""Live tests for F8: the real model API and the real digest webhook. Skipped unless RUN_LIVE_TESTS=1.
+"""Live tests for the daily digest: the real model API and the real digest webhook. Skipped unless RUN_LIVE_TESTS=1.
 
     $env:RUN_LIVE_TESTS = "1"; python -m pytest -m live      # PowerShell
 
@@ -14,8 +14,8 @@ from datetime import timedelta
 import pytest
 
 from src import digest, llm, report, storage
-from src.verdicts import Detection
 from src.report import Report
+from src.verdicts import Detection
 from src.violations import PersonVerdict
 
 pytestmark = [

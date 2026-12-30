@@ -1,4 +1,4 @@
-"""F8 — Daily digest: summarise the last 24 hours of the incident log on Discord.
+"""Daily digest: summarise the incident log since the last digest, on Discord.
 
 Usage:
     python -m src.digest                                   # everything since the last successful digest
@@ -26,14 +26,22 @@ import os
 import sys
 import traceback
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from pydantic import BaseModel
 
 from src import llm
 from src.discord_webhook import (
-    COLOURS, GREY, MAX_ERROR_CHARS, embed_problems, escape_markdown, footer_text, footer_time, redact,
-    send_to_discord, shorten_name,
+    COLOURS,
+    GREY,
+    MAX_ERROR_CHARS,
+    embed_problems,
+    escape_markdown,
+    footer_text,
+    footer_time,
+    redact,
+    send_to_discord,
+    shorten_name,
 )
 from src.report import VERIFY, distance_note, pattern, workers
 from src.storage import PKT, get_since, last_successful_digest_end, now_utc, record_digest_run
@@ -244,7 +252,7 @@ def capped_note(window: Window, left_out: int) -> str:
 
 
 def worst_line(rank: int, r: dict) -> str:
-    when = datetime.strptime(r["created_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    when = datetime.strptime(r["created_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
     name = escape_markdown(shorten_name(r["image_name"], MAX_NAME_CHARS))
     return f"{rank}. {pkt(when)} · {name} · {r['violation_count']} in violation · {r['severity']} (#{r['id']})"
 
@@ -347,7 +355,7 @@ def parse_until(text: str) -> datetime:
     moment = datetime.fromisoformat(text.replace("Z", "+00:00"))
     if moment.tzinfo is None:
         raise argparse.ArgumentTypeError("include a time zone, e.g. 2026-11-10T13:00:00Z or +05:00")
-    return moment.astimezone(timezone.utc)
+    return moment.astimezone(UTC)
 
 
 def positive_int(text: str) -> int:

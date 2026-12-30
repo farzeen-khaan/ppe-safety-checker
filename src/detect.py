@@ -1,4 +1,4 @@
-"""F1 — Detection with PyTorch (Ultralytics): for training, ONNX export and the parity check only.
+"""Detection with PyTorch (Ultralytics): for training, ONNX export and the parity check only.
 
 The deployed app uses src/onnx_detect.py (same interface, no torch). Needs requirements-dev.txt.
 
@@ -22,7 +22,7 @@ from ultralytics import YOLO
 from src.verdicts import Detection  # noqa: F401  (re-exported: src.detect.Detection)
 
 MODEL_PATH = Path(__file__).resolve().parent.parent / "models" / "best.pt"
-# With the too-far cut-off, 0.25 had the fewest silent misses and false alarms (decisions.md).
+# With the too-far cut-off, 0.25 had the fewest silent misses and false alarms on the validation set.
 DEFAULT_CONF = 0.25
 
 
@@ -48,7 +48,7 @@ def detect(image: np.ndarray, conf: float = DEFAULT_CONF) -> list[Detection]:
 
     detections = []
     for (x1, y1, x2, y2), cls, score in zip(
-        result.boxes.xyxy.tolist(), result.boxes.cls.tolist(), result.boxes.conf.tolist()
+        result.boxes.xyxy.tolist(), result.boxes.cls.tolist(), result.boxes.conf.tolist(), strict=True
     ):
         detections.append(
             Detection(

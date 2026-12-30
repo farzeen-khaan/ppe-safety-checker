@@ -42,7 +42,7 @@ def test_new_names_are_read(monkeypatch):
 
 
 def test_old_names_are_no_longer_read(monkeypatch):
-    """GEMINI_API_KEY / GEMINI_MODEL were read for one release (polish pass) and removed in Phase 8b."""
+    """GEMINI_API_KEY / GEMINI_MODEL are former names for LLM_API_KEY / LLM_MODEL."""
     monkeypatch.setenv("GEMINI_API_KEY", "old-key")
     monkeypatch.setenv("GEMINI_MODEL", "old-model")
     monkeypatch.setattr(llm, "DEFAULT_MODELS", ["a"])

@@ -1,4 +1,4 @@
-"""Tests for F5 storage on Postgres.
+"""Tests for the incident log on Postgres.
 
 Tests that take the `db` fixture run against the Neon test branch (DATABASE_URL_TEST) and
 leave its tables empty; without that variable they are skipped. The rest run offline.
@@ -6,18 +6,18 @@ leave its tables empty; without that variable they are skipped. The rest run off
 
 import threading
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import psycopg
 import pytest
 from psycopg import errors
 
 from src import storage
-from src.verdicts import Detection
 from src.report import Report
+from src.verdicts import Detection
 from src.violations import PersonVerdict
 
-T0 = datetime(2026, 11, 5, 13, 0, 0, tzinfo=timezone.utc)
+T0 = datetime(2026, 11, 5, 13, 0, 0, tzinfo=UTC)
 ALL_TABLES = "rate_events, digest_runs, person_verdicts, analyses, schema_migrations"
 
 
@@ -78,7 +78,7 @@ def test_init_is_idempotent_and_records_migrations(db):
 
 
 def test_existing_version_1_log_is_upgraded(fresh):
-    """A log created before Phase 7 gains digest_runs and keeps its analyses."""
+    """A log created before the digest existed gains digest_runs and keeps its analyses."""
     storage.init_db(fresh, migrations=storage.MIGRATIONS[:1])
     assert versions(fresh) == [1]
     # Raw SQL, because save_analysis would apply the pending migration first.

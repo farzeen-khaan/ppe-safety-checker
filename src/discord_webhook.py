@@ -1,4 +1,4 @@
-"""Post a message to a Discord webhook, with one retry. Shared by the alerts (F7) and the digest (F8).
+"""Post a message to a Discord webhook, with one retry. Shared by the alerts and the digest.
 
 Messages are a short plain-text line (shown in notifications) plus one embed. Only `requests`
 is needed, so the digest can send without OpenCV or numpy.
@@ -59,7 +59,7 @@ def shorten_name(name: str, max_chars: int = 40) -> str:
     if len(name) <= max_chars:
         return name
     dot = name.rfind(".")
-    ext = name[dot:] if 0 < dot and len(name) - dot <= 6 else ""
+    ext = name[dot:] if dot > 0 and len(name) - dot <= 6 else ""
     stem = name[: len(name) - len(ext)]
     room = max_chars - len(ext) - 1  # 1 for the ellipsis
     tail = min(8, room // 3)

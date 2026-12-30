@@ -6,8 +6,7 @@ Callers pass a prompt with a {facts} placeholder, the facts as a dict and a pyda
 Each model in models() is tried in turn with a TIMEOUT_MS deadline; if all fail,
 LLMUnavailable is raised and the caller uses its own template. Callers never import the SDK.
 
-Provider: Google Gemini (why: decisions.md, Phase 3). Config: LLM_API_KEY and optional
-LLM_MODEL. (The old GEMINI_API_KEY / GEMINI_MODEL names were removed in Phase 8b.)
+Provider: Google Gemini. Config: LLM_API_KEY and optional LLM_MODEL.
 """
 
 import json

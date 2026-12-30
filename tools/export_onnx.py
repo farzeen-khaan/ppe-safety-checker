@@ -10,8 +10,8 @@ Settings, and why:
 - imgsz=640: the size the model was trained and validated at.
 - nms left unset (Ultralytics' default): keeps the standard head, whose raw output (1, 16, 8400)
   is decoded and NMS'd in src/onnx_detect.py. nms=False would switch YOLO26 to its NMS-free
-  one-to-one head, which is a different head from the one the PyTorch app used: on the check
-  set it changed verdicts on 5 of 20 images (decisions.md, Phase 8b).
+  one-to-one head, which is a different head from the one PyTorch uses here: on the check
+  set it changed verdicts on 5 of 20 images.
 - opset=17, simplify=True (onnxslim), static shape, batch 1, fp32: plain CPU inference in
   onnxruntime, nothing exotic for the serverless runtime to support.
 Then check parity: python -m tools.parity
